@@ -1,6 +1,6 @@
 import { loadConfig } from "../lib/config.js";
 import { choosePayload, renderHeader, stripChrome, truncateTail } from "../lib/payload.js";
-import { call, context, fail, notify, panesInTab, sourcePaneId } from "../lib/herdr.js";
+import { call, callText, context, fail, notify, panesInTab, sourcePaneId } from "../lib/herdr.js";
 
 const direction = process.argv[2];
 if (direction !== "left" && direction !== "right") {
@@ -29,17 +29,25 @@ const targetPane = tabPanes.panes.find((pane) => pane.pane_id === target);
 const targetAgent = targetPane?.agent;
 if (!targetAgent) fail(`pane ${target} has no agent`);
 
+// herdr detects agents from screen content, so `agent` can linger for a few
+// seconds after one exits. Delivering into that window types the payload into
+// whatever shell took the pane back, and the trailing Enter runs it. Refuse
+// unless the agent is in a confirmed live state.
+if (targetPane.agent_status === "unknown") {
+  fail(`pane ${target} agent state is unknown — refusing to send`);
+}
+
 // 3. Build the payload: selection wins, terminal read is the fallback.
 let fallbackText = "";
 const selectionIsBlank = !ctx.selected_text || ctx.selected_text.trim() === "";
 if (selectionIsBlank) {
-  const read = call([
+  const read = callText([
     "agent", "read", source,
     "--source", settings.fallbackSource,
     "--lines", String(settings.fallbackLines),
   ]);
   if (!read.ok) fail(read.error);
-  fallbackText = read.result?.read?.text ?? "";
+  fallbackText = read.text;
 }
 
 const chosen = choosePayload(ctx.selected_text, fallbackText);

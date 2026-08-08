@@ -1,5 +1,60 @@
 # Manual verification checklist
 
+## Results — 2026-08-08, herdr 0.8.0-preview.2026-08-04-d78e3d3b5126, Windows 11
+
+Run headlessly via `herdr server` plus `plugin action invoke`, not through the
+TUI.
+
+| Check | Result |
+| --- | --- |
+| 1 Link, manifest validation, action list | pass |
+| 4.1 `pair` splits and starts the partner | pass |
+| 4.2 Existing agent survives untouched | pass |
+| 4.3 Refuses an already-paired tab | pass |
+| 4.4 Refuses a pane with no agent | pass |
+| 5.2 Header wrapper arrives | pass |
+| 5.4 Multi-line payload arrives as one block | pass |
+| 5.5 No-selection fallback | pass |
+| 5.7 Refuses when no pane in that direction | pass |
+| 5.8 Refuses a target with no agent | pass |
+| 6.1 `maxChars` truncation | pass |
+| 6.3 Corrupt config still delivers | pass |
+| 5.1, 5.3, 5.6 selection and focus behavior | **untested** — needs TUI selection and keybindings |
+| 6.2, 6.4–6.7 remaining config rows | **untested** |
+| 7 Real fixtures | **not done** — fixtures are still synthetic |
+
+Two defects were found and fixed:
+
+1. **`agent read` prints raw terminal text, not JSON.** The client JSON-parsed
+   every response, so the fallback path failed with a parse error on the first
+   box-drawing character. `callText()` now handles the text-returning commands.
+   `pane read` and `agent read` are the only exceptions to herdr's JSON output.
+
+2. **herdr's agent detection goes stale.** When Codex died, `pane list` kept
+   reporting `agent: "codex"` for that pane for several seconds. A push landed
+   in that window, and since the pane had reverted to PowerShell, the payload
+   was typed into a shell prompt and the trailing Enter ran it as commands.
+   `push` now also refuses when `agent_status` is `unknown`. This narrows the
+   window but cannot close it — detection is screen-based, so a pane can always
+   be misreported briefly.
+
+### Codex does not start on this release
+
+`agent start --kind codex` reported success, then Codex exited immediately and
+the pane fell back to PowerShell. Codex itself is fine — `codex-cli 0.146.0`,
+authenticated, runs normally outside herdr.
+
+The cause is almost certainly version skew. The installed release was cut
+**2026-08-04**; `feat: support all agent integrations on windows (#2496)` landed
+upstream **2026-08-07**, three days later.
+
+So on Windows, `pair` with Codex needs a herdr newer than the current preview —
+either a later release once one ships, or a local build of the fork. Everything
+else in this checklist was verified with two Claude panes instead, since `push`
+resolves targets by direction and does not care which agent kinds are involved.
+
+---
+
 Everything in `bin/` needs a live herdr and is unverified until this passes.
 The unit tests cover only the pure logic in `lib/`.
 

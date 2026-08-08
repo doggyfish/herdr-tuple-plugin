@@ -149,6 +149,19 @@ use it.
 **Two agents in one working tree can clobber each other.** Nothing here prevents
 that. Give each a git worktree, or keep one of them reviewer-only.
 
+**Agent detection can be briefly stale.** herdr identifies agents from screen
+content, so a pane can still report an agent for a few seconds after that agent
+exits. `push` refuses when the reported status is `unknown`, but the window
+cannot be closed entirely — a push landing inside it types into whatever shell
+took the pane back, and the trailing Enter runs it. Verified on
+0.8.0-preview.2026-08-04; see `docs/manual-verification.md`.
+
+**Codex does not start on Windows under herdr 0.8.0-preview.2026-08-04.** It
+exits immediately and the pane reverts to a shell. The upstream fix
+(`feat: support all agent integrations on windows`, #2496) landed three days
+after that release was cut, so this needs a newer herdr. Claude-side behavior is
+unaffected.
+
 ## Develop
 
 ```bash
