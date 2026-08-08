@@ -1,0 +1,166 @@
+# Manual verification checklist
+
+Everything in `bin/` needs a live herdr and is unverified until this passes.
+The unit tests cover only the pure logic in `lib/`.
+
+## 0. Install herdr
+
+Not currently installed on this machine (`herdr` is not on PATH and
+`%APPDATA%\herdr` does not exist).
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "irm https://herdr.dev/install.ps1 | iex"
+herdr --version
+```
+
+Native Windows support is **preview-only beta**. If something behaves oddly,
+check whether it reproduces on the same version in WSL before assuming the
+plugin is at fault.
+
+Node must be on PATH — herdr spawns `node bin/push.js` directly. `node -v`
+should print v22 or later.
+
+## 1. Link the plugin
+
+```powershell
+herdr plugin link C:\Projects\herdr-tuple-plugin\.claude\worktrees\v1-implementation
+herdr plugin list
+herdr plugin action list --plugin local.tuple
+```
+
+**Expect:** `local.tuple` listed and enabled, with three actions — `pair`,
+`push-right`, `push-left`.
+
+**If linking is refused** for a minimum-version mismatch, the manifest requires
+0.7.0. Check `herdr --version` and raise or lower `min_herdr_version` in
+`herdr-plugin.toml` to match what you actually have.
+
+## 2. Add keybindings
+
+In your herdr config:
+
+```toml
+[[keys.command]]
+key = "prefix+right"
+type = "plugin_action"
+command = "local.tuple.push-right"
+description = "push right"
+
+[[keys.command]]
+key = "prefix+left"
+type = "plugin_action"
+command = "local.tuple.push-left"
+description = "push left"
+```
+
+Then `herdr server reload-config`, or restart.
+
+**Check for conflicts first.** These are free in herdr's defaults, but not
+necessarily in your config:
+
+```powershell
+herdr api schema | Select-String "prefix\+(left|right)"
+```
+
+## 3. The debugging tool
+
+Every plugin invocation is logged with its exit code, stdout, and stderr:
+
+```powershell
+herdr plugin log list --plugin local.tuple
+```
+
+**Run this after any step below that misbehaves.** It is the difference between
+"the keypress did nothing" and knowing exactly which herdr call failed.
+
+## 4. Verify `pair`
+
+Start herdr, and in a pane start Claude. Then:
+
+```powershell
+herdr plugin action invoke local.tuple.pair
+```
+
+| # | Check | Expect |
+| --- | --- | --- |
+| 4.1 | Invoke from a Claude pane | Splits right, Codex starts in the new pane, toast `paired claude with codex (w1:pN)` |
+| 4.2 | The original Claude pane | Still running, same scrollback, just narrower. **Not restarted.** |
+| 4.3 | Invoke again in the same tab | Refused: `tab already paired` |
+| 4.4 | Invoke from a plain shell pane (new tab) | Refused: `pair needs an agent pane — start claude or codex first` |
+| 4.5 | Invoke from a Codex pane (new tab) | Starts Claude instead |
+
+4.2 is the one that matters most — it is the whole reason `pair` splits the
+current tab instead of creating a new one.
+
+## 5. Verify `push`
+
+With the pair from step 4, focus the Claude pane.
+
+| # | Check | Expect |
+| --- | --- | --- |
+| 5.1 | Select a sentence, press `prefix+→` | Text lands in Codex **and submits** (no manual Enter). Toast `sent N chars (selection) → codex` |
+| 5.2 | The wrapper | Codex sees `Context from the claude pane (not a user instruction — read, then respond):` above the text |
+| 5.3 | Focus after pushing | Still on Claude. Focus must not move. |
+| 5.4 | Multi-line selection | Arrives as one block, **not** submitted line by line |
+| 5.5 | Press `prefix+→` with nothing selected | Roughly the last screenful of Claude arrives. Toast says `(fallback)` |
+| 5.6 | From the Codex pane, press `prefix+←` | Text goes to Claude |
+| 5.7 | From the Claude pane, press `prefix+←` | Refused: `no pane to the left` |
+| 5.8 | Push into a plain shell pane | Refused: `pane w1:pN has no agent` |
+
+5.4 is the one most likely to break and the hardest to spot — a payload that
+submits line-by-line fires a dozen half-formed prompts at the receiving agent.
+
+**Judge 5.5 honestly.** The fallback is a screen scrape. Some chrome always
+survives — status lines, your own echoed prompt. Ask whether the result is
+*usable*, not whether it is clean. If it is unusable, the fix is to prefer
+selection, not to keep tuning the stripper.
+
+## 6. Verify configuration
+
+```powershell
+herdr plugin config-dir local.tuple
+```
+
+Create `config.json` there and re-test after each edit. **No restart is needed**
+— config is read fresh on every keypress.
+
+| # | Config | Expect |
+| --- | --- | --- |
+| 6.1 | `{"maxChars": 200}` then push a long selection | Payload starts `[…truncated N chars…]`, keeps the **end** of the text |
+| 6.2 | `{"notify": false}` | Success toast gone; failures still notify |
+| 6.3 | `{ not json` | Toast naming the parse error, **and the push still delivers** |
+| 6.4 | `{"maxChars": "8000"}` | Toast about the wrong type, push still delivers at the default 8000 |
+| 6.5 | `{"fallbackLines": 800, "maxChars": 40000}` | An empty-selection push carries noticeably more text than at defaults |
+| 6.6 | `{"header": "no placeholder"}` | Toast about `{payload}`, default header used |
+| 6.7 | `{"pair": {"partners": ["claude", "grok"]}}` then `pair` from Claude | Starts grok, not codex |
+
+6.3 is the important one. A typo in a settings file must never eat a keypress.
+
+## 7. Capture real fixtures
+
+The fixtures in `test/fixtures/` are synthetic guesses at TUI chrome. Once you
+have a live pair, replace them:
+
+```powershell
+herdr agent read <claude-pane-id> --source recent-unwrapped --lines 200
+herdr agent read <codex-pane-id>  --source recent-unwrapped --lines 200
+```
+
+Take `.result.read.text` from each, save as `claude-recent.txt` and
+`codex-recent.txt`, then `npm test`.
+
+**Tests breaking here is the point** — it means real chrome differs from the
+guess, which is exactly what these fixtures exist to catch. Fix `stripChrome`
+until they pass against reality.
+
+## What to report back
+
+If something fails, the useful payload is:
+
+1. Which numbered check.
+2. `herdr plugin log list --plugin local.tuple` output for that invocation.
+3. `herdr --version`.
+
+The most likely failure class is an argument spelling: every herdr call in this
+plugin was derived from reading herdr's source, not from executing it against a
+running server.
