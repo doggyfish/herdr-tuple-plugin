@@ -100,7 +100,7 @@ script, with no wrapper files.
 id = "local.tuple"
 name = "Tuple"
 version = "0.1.0"
-min_herdr_version = "0.7.0"
+min_herdr_version = "0.7.5"
 description = "Pair two coding agents side by side and move text between them"
 platforms = ["linux", "macos", "windows"]
 
@@ -395,7 +395,19 @@ without failing. Fixtures make the rot visible; nothing prevents it. The
 selection path has no such exposure, which is the argument for treating
 selection as the primary gesture and the fallback as convenience.
 
-**`min_herdr_version = "0.7.0"` is a floor, not a tested range.** The design was
-verified against the local 0.7.x clone. `agent start`, `pane neighbor`, and
-`selected_text` in the plugin context should be confirmed present at 0.7.0
-exactly during planning, or the floor raised to the version actually tested.
+**The version floor is 0.7.5, not 0.7.0.** The original draft of this spec
+claimed 0.7.0 and flagged it as an unverified assumption. Checking the versioned
+docs proved it wrong: `agent start` took `--kind KIND --pane ID` for the first
+time in **0.7.5**, and every release from 0.5.11 through 0.7.4 used an
+incompatible form (`agent start <name> [--split right|down] -- <argv...>`). At
+0.7.0 herdr would have linked the plugin happily, then failed at `pair` time
+with a confusing argument error.
+
+`selected text` in the plugin invocation context does date to 0.7.0, and
+`pane split`, `pane neighbor`, `pane list`, `agent read`, and `agent prompt` are
+all present by then. `agent start` alone sets the floor.
+
+Remaining version risk: this was verified against **documentation**, not a
+running binary. No herdr is installed on the development machine, so no call in
+this plugin has been executed against a live server. The manual verification
+checklist exists to close that gap.

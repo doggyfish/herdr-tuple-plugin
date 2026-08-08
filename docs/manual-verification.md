@@ -5,7 +5,21 @@ The unit tests cover only the pure logic in `lib/`.
 
 ## 0. Install herdr
 
-Not currently installed on this machine (`herdr` is not on PATH and
+**This plugin does not depend on a local herdr build.** It calls whatever herdr
+is running, through the `HERDR_BIN_PATH` that herdr injects into every plugin
+invocation. An installed release binary is fine; you do not need to build
+`herdr-doggyfish` (which would need a Rust toolchain that is not installed on
+this machine).
+
+The fork was only ever a *reference*: every API shape in this plugin was read
+out of its source and versioned docs.
+
+**Requires herdr 0.7.5 or newer.** `agent start` only gained the
+`--kind KIND --pane ID` form that `pair.js` calls in 0.7.5; 0.5.11 through 0.7.4
+use an incompatible signature. The manifest enforces this, so an older herdr
+refuses to link the plugin rather than failing confusingly at `pair` time.
+
+herdr is not currently installed here (`herdr` is not on PATH and
 `%APPDATA%\herdr` does not exist).
 
 ```powershell
@@ -13,8 +27,13 @@ powershell -ExecutionPolicy Bypass -c "irm https://herdr.dev/install.ps1 | iex"
 herdr --version
 ```
 
+On Windows the installer uses the **preview channel** — that is expected, and
+preview is currently the only channel shipping Windows binaries. Confirm the
+version is at least 0.7.5. Your `herdr-doggyfish` checkout is 0.8.0 (unreleased
+dev), so a current preview release should comfortably clear the floor.
+
 Native Windows support is **preview-only beta**. If something behaves oddly,
-check whether it reproduces on the same version in WSL before assuming the
+check whether it reproduces on the same version under WSL before assuming the
 plugin is at fault.
 
 Node must be on PATH — herdr spawns `node bin/push.js` directly. `node -v`
@@ -31,9 +50,9 @@ herdr plugin action list --plugin local.tuple
 **Expect:** `local.tuple` listed and enabled, with three actions — `pair`,
 `push-right`, `push-left`.
 
-**If linking is refused** for a minimum-version mismatch, the manifest requires
-0.7.0. Check `herdr --version` and raise or lower `min_herdr_version` in
-`herdr-plugin.toml` to match what you actually have.
+**If linking is refused** for a minimum-version mismatch, your herdr is older
+than 0.7.5. Upgrade rather than lowering `min_herdr_version` — the floor is real,
+not cautious, and lowering it just moves the failure to `pair` time.
 
 ## 2. Add keybindings
 

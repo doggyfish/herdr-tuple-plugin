@@ -18,6 +18,10 @@ reconcile when a pane restarts.
 
 ## Install
 
+Requires **herdr 0.7.5 or newer** — `agent start --kind/--pane`, which `pair`
+depends on, does not exist before that. Any installed release works; there is no
+need to build herdr from source.
+
 ```bash
 herdr plugin link /path/to/herdr-tuple-plugin
 herdr plugin list

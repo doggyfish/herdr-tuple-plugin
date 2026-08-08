@@ -1,7 +1,9 @@
 id = "local.tuple"
 name = "Tuple"
 version = "0.1.0"
-min_herdr_version = "0.7.0"
+# 0.7.5 is the first release where `agent start` takes --kind/--pane; every
+# earlier version uses an incompatible signature that pair.js cannot call.
+min_herdr_version = "0.7.5"
 description = "Pair two coding agents side by side and move text between them"
 platforms = ["linux", "macos", "windows"]
 
