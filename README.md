@@ -156,11 +156,17 @@ cannot be closed entirely — a push landing inside it types into whatever shell
 took the pane back, and the trailing Enter runs it. Verified on
 0.8.0-preview.2026-08-04; see `docs/manual-verification.md`.
 
-**Codex does not start on Windows under herdr 0.8.0-preview.2026-08-04.** It
-exits immediately and the pane reverts to a shell. The upstream fix
-(`feat: support all agent integrations on windows`, #2496) landed three days
-after that release was cut, so this needs a newer herdr. Claude-side behavior is
-unaffected.
+**Check a newly paired pane before pushing into it.** An agent launching for the
+first time in a directory may sit on an interactive modal — an update prompt, a
+"do you trust this directory?" prompt, onboarding. herdr reports that state as
+`idle`, because the agent is not working, but it is not at a prompt that accepts
+a paste. A push then feeds the payload to a menu: observed once with Codex,
+where the first line was taken as a menu selection, Codex exited to the shell,
+and the rest of the paste ran as shell commands.
+
+No API distinguishes "idle at a prompt" from "idle on a modal", so this cannot
+be guarded automatically. Glance at the pane after `pair`. Once the modals are
+dismissed the agent behaves normally.
 
 ## Develop
 

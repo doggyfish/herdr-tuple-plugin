@@ -12,14 +12,16 @@ TUI.
 | 4.2 Existing agent survives untouched | pass |
 | 4.3 Refuses an already-paired tab | pass |
 | 4.4 Refuses a pane with no agent | pass |
+| 4.5 `pair` from a Codex pane starts Claude | pass |
 | 5.2 Header wrapper arrives | pass |
 | 5.4 Multi-line payload arrives as one block | pass |
 | 5.5 No-selection fallback | pass |
+| 5.6 Codex → Claude, real round trip | pass |
 | 5.7 Refuses when no pane in that direction | pass |
 | 5.8 Refuses a target with no agent | pass |
 | 6.1 `maxChars` truncation | pass |
 | 6.3 Corrupt config still delivers | pass |
-| 5.1, 5.3, 5.6 selection and focus behavior | **untested** — needs TUI selection and keybindings |
+| 5.1, 5.3 selection and focus behavior | **untested** — needs TUI selection and keybindings |
 | 6.2, 6.4–6.7 remaining config rows | **untested** |
 | 7 Real fixtures | **not done** — fixtures are still synthetic |
 
@@ -38,20 +40,43 @@ Two defects were found and fixed:
    window but cannot close it — detection is screen-based, so a pane can always
    be misreported briefly.
 
-### Codex does not start on this release
+### A freshly started agent may be sitting on a modal prompt
 
-`agent start --kind codex` reported success, then Codex exited immediately and
-the pane fell back to PowerShell. Codex itself is fine — `codex-cli 0.146.0`,
-authenticated, runs normally outside herdr.
+This was initially misdiagnosed as Codex being broken on this herdr release, and
+then as version skew against upstream #2496. **Both were wrong.** Codex works
+fine on 0.8.0-preview.2026-08-04, and #2496 turned out to be about agent-state
+*integrations*, not agent launching.
 
-The cause is almost certainly version skew. The installed release was cut
-**2026-08-04**; `feat: support all agent integrations on windows (#2496)` landed
-upstream **2026-08-07**, three days later.
+The real behavior: on first launch in a new directory, Codex sat on two
+interactive modals in sequence —
 
-So on Windows, `pair` with Codex needs a herdr newer than the current preview —
-either a later release once one ships, or a local build of the fork. Everything
-else in this checklist was verified with two Claude panes instead, since `push`
-resolves targets by direction and does not care which agent kinds are involved.
+```
+✨ Update available! 0.146.0 -> 0.147.0
+› 1. Update now   2. Skip   3. Skip until next version
+```
+
+then
+
+```
+Do you trust the contents of this directory?
+› 1. Yes, continue   2. No, quit
+```
+
+**herdr reports an agent in this state as `agent_status: idle`.** It is idle in
+the sense of not working, but it is not at a prompt that accepts a paste.
+
+Pushing into that window is destructive. The observed failure: the payload's
+first line was consumed as a menu selection, Codex exited to the shell, and the
+rest of the paste ran as PowerShell commands. It produced a parser error rather
+than executing anything, but that was luck.
+
+**Mitigation: look at a newly paired pane before pushing into it.** No API
+distinguishes "idle at a prompt" from "idle on a modal", so this cannot be
+guarded automatically. Once both modals are dismissed the agent behaves normally
+and every check below passes.
+
+Claude did not show this because it had already been run in this directory.
+Expect it for any agent's first launch in an unfamiliar cwd.
 
 ---
 
