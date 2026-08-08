@@ -1,0 +1,24 @@
+id = "local.tuple"
+name = "Tuple"
+version = "0.1.0"
+min_herdr_version = "0.7.0"
+description = "Pair two coding agents side by side and move text between them"
+platforms = ["linux", "macos", "windows"]
+
+[[actions]]
+id = "pair"
+title = "Add partner agent pane"
+contexts = ["pane"]
+command = ["node", "bin/pair.js"]
+
+[[actions]]
+id = "push-right"
+title = "Push right"
+contexts = ["pane"]
+command = ["node", "bin/push.js", "right"]
+
+[[actions]]
+id = "push-left"
+title = "Push left"
+contexts = ["pane"]
+command = ["node", "bin/push.js", "left"]

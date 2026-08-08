@@ -1,0 +1,10 @@
+{
+  "name": "herdr-tuple-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Pair two coding agents side by side in one herdr tab and move text between them",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\""
+  }
+}

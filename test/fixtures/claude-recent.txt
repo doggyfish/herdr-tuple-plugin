@@ -1,0 +1,25 @@
+╭───────────────────────────────────────────────────────────────╮
+│ > look at the error handling in the client                    │
+╰───────────────────────────────────────────────────────────────╯
+
+⏺ I read through client.rs and there is a real problem.
+
+  The retry loop in client.rs:88 drops errors silently. Each iteration
+  overwrites `last_err` without inspecting it, so a caller that exhausts
+  all three attempts gets the third failure and never learns that the
+  first two were a different class of error entirely.
+
+
+
+  Two options:
+
+    1. Collect every attempt's error and return them together.
+    2. Fail fast on non-retryable classes instead of looping.
+
+
+⠹ Thinking…
+
+╭───────────────────────────────────────────────────────────────╮
+│ >                                                             │
+╰───────────────────────────────────────────────────────────────╯
+  ⏵⏵ accept edits on                          claude-opus-5 · 34k tokens

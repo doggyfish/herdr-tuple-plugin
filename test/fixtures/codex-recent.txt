@@ -1,0 +1,19 @@
+▌ user
+▌ review the retry loop for races
+
+• I traced the call path and the race is upstream of the retry loop.
+
+  The whole thing is wrapped in a tokio::select against the shutdown
+  signal, so a cancellation between attempt two and attempt three drops
+  the accumulated state on the floor. The loop itself is fine; the
+  cancellation boundary is what leaks.
+
+
+
+  Suggested fix: hoist the accumulator outside the select, or make the
+  retry future cancel-safe by checkpointing after each attempt.
+
+⠙ working
+
+────────────────────────────────────────────────────────────────
+  send  ⏎    newline  ⇧⏎                       gpt-5.4-codex
