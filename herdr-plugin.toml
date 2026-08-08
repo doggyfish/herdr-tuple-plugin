@@ -1,4 +1,4 @@
-id = "local.tuple"
+id = "doggyfish.tuple"
 name = "Tuple"
 version = "0.1.0"
 # 0.7.5 is the first release where `agent start` takes --kind/--pane; every

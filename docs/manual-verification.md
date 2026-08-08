@@ -87,12 +87,11 @@ The unit tests cover only the pure logic in `lib/`.
 
 **This plugin does not depend on a local herdr build.** It calls whatever herdr
 is running, through the `HERDR_BIN_PATH` that herdr injects into every plugin
-invocation. An installed release binary is fine; you do not need to build
-`herdr-doggyfish` (which would need a Rust toolchain that is not installed on
-this machine).
+invocation. An installed release binary is fine; building herdr from source is
+not required.
 
-The fork was only ever a *reference*: every API shape in this plugin was read
-out of its source and versioned docs.
+A herdr source checkout was only ever a *reference* during development: every
+API shape used here was read out of its source and versioned docs.
 
 **Requires herdr 0.7.5 or newer.** `agent start` only gained the
 `--kind KIND --pane ID` form that `pair.js` calls in 0.7.5; 0.5.11 through 0.7.4
@@ -109,8 +108,8 @@ herdr --version
 
 On Windows the installer uses the **preview channel** — that is expected, and
 preview is currently the only channel shipping Windows binaries. Confirm the
-version is at least 0.7.5. Your `herdr-doggyfish` checkout is 0.8.0 (unreleased
-dev), so a current preview release should comfortably clear the floor.
+version is at least 0.7.5. Current previews are on the 0.8.0 line, comfortably
+clear of the floor.
 
 Native Windows support is **preview-only beta**. If something behaves oddly,
 check whether it reproduces on the same version under WSL before assuming the
@@ -122,12 +121,12 @@ should print v22 or later.
 ## 1. Link the plugin
 
 ```powershell
-herdr plugin link C:\Projects\herdr-tuple-plugin\.claude\worktrees\v1-implementation
+herdr plugin link C:\path\to\herdr-tuple-plugin
 herdr plugin list
-herdr plugin action list --plugin local.tuple
+herdr plugin action list --plugin doggyfish.tuple
 ```
 
-**Expect:** `local.tuple` listed and enabled, with three actions — `pair`,
+**Expect:** `doggyfish.tuple` listed and enabled, with three actions — `pair`,
 `push-right`, `push-left`.
 
 **If linking is refused** for a minimum-version mismatch, your herdr is older
@@ -142,13 +141,13 @@ In your herdr config:
 [[keys.command]]
 key = "prefix+right"
 type = "plugin_action"
-command = "local.tuple.push-right"
+command = "doggyfish.tuple.push-right"
 description = "push right"
 
 [[keys.command]]
 key = "prefix+left"
 type = "plugin_action"
-command = "local.tuple.push-left"
+command = "doggyfish.tuple.push-left"
 description = "push left"
 ```
 
@@ -166,7 +165,7 @@ herdr api schema | Select-String "prefix\+(left|right)"
 Every plugin invocation is logged with its exit code, stdout, and stderr:
 
 ```powershell
-herdr plugin log list --plugin local.tuple
+herdr plugin log list --plugin doggyfish.tuple
 ```
 
 **Run this after any step below that misbehaves.** It is the difference between
@@ -177,7 +176,7 @@ herdr plugin log list --plugin local.tuple
 Start herdr, and in a pane start Claude. Then:
 
 ```powershell
-herdr plugin action invoke local.tuple.pair
+herdr plugin action invoke doggyfish.tuple.pair
 ```
 
 | # | Check | Expect |
@@ -217,7 +216,7 @@ selection, not to keep tuning the stripper.
 ## 6. Verify configuration
 
 ```powershell
-herdr plugin config-dir local.tuple
+herdr plugin config-dir doggyfish.tuple
 ```
 
 Create `config.json` there and re-test after each edit. **No restart is needed**
@@ -257,7 +256,7 @@ until they pass against reality.
 If something fails, the useful payload is:
 
 1. Which numbered check.
-2. `herdr plugin log list --plugin local.tuple` output for that invocation.
+2. `herdr plugin log list --plugin doggyfish.tuple` output for that invocation.
 3. `herdr --version`.
 
 The most likely failure class is an argument spelling: every herdr call in this

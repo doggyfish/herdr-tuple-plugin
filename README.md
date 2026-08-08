@@ -33,26 +33,37 @@ Add the keybindings to your herdr config:
 [[keys.command]]
 key = "prefix+right"
 type = "plugin_action"
-command = "local.tuple.push-right"
+command = "doggyfish.tuple.push-right"
 description = "push right"
 
 [[keys.command]]
 key = "prefix+left"
 type = "plugin_action"
-command = "local.tuple.push-left"
+command = "doggyfish.tuple.push-left"
 description = "push left"
+
+[[keys.command]]
+key = "prefix+down"
+type = "plugin_action"
+command = "doggyfish.tuple.quote"
+description = "quote into this pane"
+
+[[keys.command]]
+key = "prefix+a"
+type = "plugin_action"
+command = "doggyfish.tuple.pair"
+description = "add partner pane"
 ```
 
-`pair` is intentionally unbound — you run it once per tab, so the action list is
-enough, and it avoids colliding with herdr's defaults (`prefix+p` is previous
-tab, `prefix+h/j/k/l` are pane focus).
+The arrows and `prefix+a` are unused by herdr's defaults. Avoid `prefix+p`
+(previous tab) and `prefix+h/j/k/l` (pane focus) if you pick your own.
 
 ## Use
 
 **Pair.** With Claude already running in a pane:
 
 ```bash
-herdr plugin action invoke local.tuple.pair
+herdr plugin action invoke doggyfish.tuple.pair
 ```
 
 It splits your current pane to the right and starts Codex there. Run it from a
@@ -86,7 +97,7 @@ copied — which may be older than you expect. The toast names the source
 Optional. Find the file with:
 
 ```bash
-herdr plugin config-dir local.tuple
+herdr plugin config-dir doggyfish.tuple
 ```
 
 Create `config.json` there:

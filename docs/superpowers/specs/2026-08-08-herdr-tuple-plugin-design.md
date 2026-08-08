@@ -2,7 +2,7 @@
 
 **Date:** 2026-08-08
 **Status:** Approved, ready for planning
-**Plugin id:** `local.tuple`
+**Plugin id:** `doggyfish.tuple`
 
 ## Problem
 
@@ -38,7 +38,7 @@ gesture itself.
 
 ## Background: verified herdr capabilities
 
-Confirmed against the local clone at `C:\Projects\herdr-doggyfish` (0.7.x line).
+Confirmed against a local herdr source checkout (0.7.x–0.8.0 line).
 
 | Capability | Evidence |
 | --- | --- |
@@ -97,7 +97,7 @@ script, with no wrapper files.
 ## Manifest
 
 ```toml
-id = "local.tuple"
+id = "doggyfish.tuple"
 name = "Tuple"
 version = "0.1.0"
 min_herdr_version = "0.7.5"
@@ -134,13 +134,13 @@ Keybindings, added to the user's herdr config:
 [[keys.command]]
 key = "prefix+right"
 type = "plugin_action"
-command = "local.tuple.push-right"
+command = "doggyfish.tuple.push-right"
 description = "push right"
 
 [[keys.command]]
 key = "prefix+left"
 type = "plugin_action"
-command = "local.tuple.push-left"
+command = "doggyfish.tuple.push-left"
 description = "push left"
 ```
 
@@ -249,15 +249,15 @@ All surfaced as notifications, never swallowed.
 ### Location
 
 ```
-<herdr config dir>/plugins/config/local.tuple/config.json
+<herdr config dir>/plugins/config/doggyfish.tuple/config.json
 ```
 
-On Windows: `%APPDATA%\herdr\plugins\config\local.tuple\config.json`
+On Windows: `%APPDATA%\herdr\plugins\config\doggyfish.tuple\config.json`
 (`src/config/io.rs:44`, `src/plugin_paths.rs:15`). Print it rather than deriving
 it:
 
 ```
-herdr plugin config-dir local.tuple
+herdr plugin config-dir doggyfish.tuple
 ```
 
 Herdr creates this directory at `plugin link` or `plugin install` time. It sits
