@@ -24,3 +24,9 @@ id = "push-left"
 title = "Push left"
 contexts = ["pane"]
 command = ["node", "bin/push.js", "left"]
+
+[[actions]]
+id = "quote"
+title = "Quote into this pane"
+contexts = ["pane"]
+command = ["node", "bin/push.js", "self"]

@@ -4,9 +4,15 @@ import { call, callText, context, fail, notify, panesInTab, sourcePaneId } from 
 import { readClipboard } from "../lib/clipboard.js";
 
 const direction = process.argv[2];
-if (direction !== "left" && direction !== "right") {
-  fail(`push: expected direction "left" or "right", got ${JSON.stringify(direction)}`);
+if (direction !== "left" && direction !== "right" && direction !== "self") {
+  fail(`push: expected "left", "right", or "self", got ${JSON.stringify(direction)}`);
 }
+
+// "self" quotes text back into the pane it came from, so you can add your own
+// question before sending. It differs from a sideways push in three ways: no
+// neighbor lookup, no attribution header (it is your own text), and it does not
+// submit — the text lands in the input and waits for you.
+const toSelf = direction === "self";
 
 const ctx = context();
 const { settings, warnings } = loadConfig(process.env.HERDR_PLUGIN_CONFIG_DIR);
@@ -16,11 +22,14 @@ const source = sourcePaneId(ctx);
 if (!source) fail("push: could not determine the source pane");
 
 // 1. Resolve the target by direction — never by agent name.
-const neighbor = call(["pane", "neighbor", "--direction", direction, "--pane", source]);
-if (!neighbor.ok) fail(neighbor.error);
+let target = source;
+if (!toSelf) {
+  const neighbor = call(["pane", "neighbor", "--direction", direction, "--pane", source]);
+  if (!neighbor.ok) fail(neighbor.error);
 
-const target = neighbor.result?.neighbor?.neighbor_pane_id;
-if (!target) fail(`no pane to the ${direction}`);
+  target = neighbor.result?.neighbor?.neighbor_pane_id;
+  if (!target) fail(`no pane to the ${direction}`);
+}
 
 // 2. Confirm the target hosts an agent, and learn its kind for the header.
 const tabPanes = panesInTab(ctx.tab_id);
@@ -74,22 +83,34 @@ process.stderr.write(
 const cleaned = stripChrome(chosen.text);
 if (cleaned === "") fail("nothing to send");
 
-// 4. Cap and wrap.
+// 4. Cap, and wrap only when crossing panes.
 const capped = truncateTail(cleaned, settings.maxChars);
 const sourceAgent = ctx.focused_pane_agent || `pane ${source}`;
-const text = renderHeader(settings.header, {
-  payload: capped.text,
-  sourceAgent,
-  targetAgent,
-  direction,
-});
+const text = toSelf
+  ? capped.text
+  : renderHeader(settings.header, {
+      payload: capped.text,
+      sourceAgent,
+      targetAgent,
+      direction,
+    });
 
-// 5. Deliver. No --wait, and focus does not move.
-const prompt = call(["agent", "prompt", target, text]);
-if (!prompt.ok) fail(prompt.error);
+// 5. Deliver. Focus never moves.
+if (toSelf) {
+  // send-text writes raw bytes with no Enter, so the text waits in the input.
+  // It does not add bracketed-paste markers, so supply them here — without
+  // them a multi-line payload submits one line at a time.
+  const sent = call(["pane", "send-text", target, `\x1b[200~${text}\x1b[201~`]);
+  if (!sent.ok) fail(sent.error);
+} else {
+  // agent prompt submits text plus Enter atomically, honoring bracketed paste.
+  const prompt = call(["agent", "prompt", target, text]);
+  if (!prompt.ok) fail(prompt.error);
+}
 
 if (settings.notify) {
   const size = `${capped.text.length} chars`;
   const detail = capped.truncated ? `${size}, ${capped.dropped} dropped` : size;
-  notify("tuple", `sent ${detail} (${chosen.source}) → ${targetAgent}`);
+  const where = toSelf ? "into this pane" : `→ ${targetAgent}`;
+  notify("tuple", `sent ${detail} (${chosen.source}) ${where}`);
 }
