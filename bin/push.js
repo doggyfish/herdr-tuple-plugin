@@ -96,21 +96,27 @@ const text = toSelf
     });
 
 // 5. Deliver. Focus never moves.
-if (toSelf) {
+//
+// A quote never submits — you are still composing. A sideways push submits only
+// when `submit` is on.
+const submitting = !toSelf && settings.submit;
+
+if (submitting) {
+  // agent prompt submits text plus Enter atomically, honoring bracketed paste.
+  const prompt = call(["agent", "prompt", target, text]);
+  if (!prompt.ok) fail(prompt.error);
+} else {
   // send-text writes raw bytes with no Enter, so the text waits in the input.
   // It does not add bracketed-paste markers, so supply them here — without
   // them a multi-line payload submits one line at a time.
   const sent = call(["pane", "send-text", target, `\x1b[200~${text}\x1b[201~`]);
   if (!sent.ok) fail(sent.error);
-} else {
-  // agent prompt submits text plus Enter atomically, honoring bracketed paste.
-  const prompt = call(["agent", "prompt", target, text]);
-  if (!prompt.ok) fail(prompt.error);
 }
 
 if (settings.notify) {
   const size = `${capped.text.length} chars`;
   const detail = capped.truncated ? `${size}, ${capped.dropped} dropped` : size;
   const where = toSelf ? "into this pane" : `→ ${targetAgent}`;
-  notify("tuple", `sent ${detail} (${chosen.source}) ${where}`);
+  const verb = submitting ? "sent" : "staged";
+  notify("tuple", `${verb} ${detail} (${chosen.source}) ${where}`);
 }

@@ -96,6 +96,22 @@ test("a header containing {payload} is accepted", () => {
   assert.equal(settings.header, "From {sourceAgent}:\n{payload}");
 });
 
+test("submit defaults to false and accepts booleans only", () => {
+  assert.equal(applyConfig({}).settings.submit, false);
+  assert.equal(applyConfig({ submit: true }).settings.submit, true);
+  const bad = applyConfig({ submit: "yes" });
+  assert.equal(bad.warnings.length, 1);
+  assert.equal(bad.settings.submit, false);
+});
+
+test("useClipboard defaults to true and accepts booleans only", () => {
+  assert.equal(applyConfig({}).settings.useClipboard, true);
+  assert.equal(applyConfig({ useClipboard: false }).settings.useClipboard, false);
+  const bad = applyConfig({ useClipboard: 1 });
+  assert.equal(bad.warnings.length, 1);
+  assert.equal(bad.settings.useClipboard, true);
+});
+
 test("notify accepts booleans only", () => {
   assert.equal(applyConfig({ notify: false }).settings.notify, false);
   const bad = applyConfig({ notify: "no" });

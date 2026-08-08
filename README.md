@@ -59,8 +59,14 @@ It splits your current pane to the right and starts Codex there. Run it from a
 Codex pane and you get Claude instead. Your running agent is never restarted and
 never loses context; it only gets narrower.
 
-**Transfer.** Select text in one pane and press `prefix+→` or `prefix+←`. Focus
-does not move — you stay where you are and watch the other pane work.
+**Transfer.** Select text in one pane and press `prefix+→` or `prefix+←`. The
+text lands in the other pane's input and waits, so you can add your own
+instruction before sending. Set `"submit": true` to fire it immediately instead.
+Focus never moves.
+
+**Quote.** `prefix+↓` puts the selection back into the pane it came from, with
+no attribution header and no submit — for quoting a passage back at the agent
+that wrote it.
 
 The payload is chosen in this order:
 
@@ -103,6 +109,7 @@ Create `config.json` there:
 | `header` | see below | Wrapper template; must contain `{payload}`. |
 | `notify` | `true` | Success toast. Failures always notify. |
 | `useClipboard` | `true` | Read the clipboard when herdr has no live selection. |
+| `submit` | `false` | Press Enter after delivering a push. Off means the text waits in the target's input. |
 | `pair.partners` | `["claude", "codex"]` | The pair. `pair` starts whichever is not focused. |
 
 Config is read fresh on every keypress, so edits take effect immediately — no
