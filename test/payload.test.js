@@ -98,24 +98,54 @@ test("renderHeader tolerates a missing sourceAgent", () => {
   assert.equal(out, "{sourceAgent}: body");
 });
 
-test("choosePayload prefers a non-blank selection", () => {
-  assert.deepEqual(choosePayload("picked", "scraped"), {
-    text: "picked",
-    source: "selection",
-  });
+test("choosePayload prefers the highest-priority non-blank candidate", () => {
+  assert.deepEqual(
+    choosePayload([
+      { source: "selection", text: "picked" },
+      { source: "clipboard", text: "copied" },
+      { source: "fallback", text: "scraped" },
+    ]),
+    { text: "picked", source: "selection" },
+  );
 });
 
-test("choosePayload falls back when the selection is absent or blank", () => {
+test("choosePayload skips blank candidates in order", () => {
   for (const blank of [undefined, null, "", "   ", "\n\t "]) {
-    assert.deepEqual(choosePayload(blank, "scraped"), {
-      text: "scraped",
-      source: "fallback",
-    });
+    assert.deepEqual(
+      choosePayload([
+        { source: "selection", text: blank },
+        { source: "clipboard", text: "copied" },
+        { source: "fallback", text: "scraped" },
+      ]),
+      { text: "copied", source: "clipboard" },
+      `expected clipboard to win over ${JSON.stringify(blank)}`,
+    );
   }
 });
 
-test("choosePayload yields an empty string when both are absent", () => {
-  assert.deepEqual(choosePayload(undefined, undefined), { text: "", source: "fallback" });
+test("choosePayload reaches the fallback when selection and clipboard are blank", () => {
+  assert.deepEqual(
+    choosePayload([
+      { source: "selection", text: undefined },
+      { source: "clipboard", text: "   " },
+      { source: "fallback", text: "scraped" },
+    ]),
+    { text: "scraped", source: "fallback" },
+  );
+});
+
+test("choosePayload reports the last source when every candidate is blank", () => {
+  assert.deepEqual(
+    choosePayload([
+      { source: "selection", text: undefined },
+      { source: "fallback", text: "" },
+    ]),
+    { text: "", source: "fallback" },
+  );
+});
+
+test("choosePayload on an empty candidate list is safe", () => {
+  assert.deepEqual(choosePayload([]), { text: "", source: "fallback" });
 });
 
 test("claude pane fixture cleans up to readable prose", () => {

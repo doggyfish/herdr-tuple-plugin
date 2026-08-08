@@ -1,6 +1,7 @@
 import { loadConfig } from "../lib/config.js";
 import { choosePayload, renderHeader, stripChrome, truncateTail } from "../lib/payload.js";
 import { call, callText, context, fail, notify, panesInTab, sourcePaneId } from "../lib/herdr.js";
+import { readClipboard } from "../lib/clipboard.js";
 
 const direction = process.argv[2];
 if (direction !== "left" && direction !== "right") {
@@ -37,20 +38,39 @@ if (targetPane.agent_status === "unknown") {
   fail(`pane ${target} agent state is unknown — refusing to send`);
 }
 
-// 3. Build the payload: selection wins, terminal read is the fallback.
-let fallbackText = "";
-const selectionIsBlank = !ctx.selected_text || ctx.selected_text.trim() === "";
-if (selectionIsBlank) {
+// 3. Build the payload, in priority order, stopping at the first hit.
+//
+// herdr's own selection is almost always absent by the time a keybinding runs:
+// drag-select copies to the clipboard and then clears the selection, so the
+// clipboard is where a mouse selection actually survives.
+const candidates = [{ source: "selection", text: ctx.selected_text }];
+
+const haveSelection = typeof ctx.selected_text === "string" && ctx.selected_text.trim() !== "";
+
+if (!haveSelection && settings.useClipboard) {
+  candidates.push({ source: "clipboard", text: readClipboard() ?? "" });
+}
+
+const haveClipboard = candidates.some((c) => c.source === "clipboard" && c.text.trim() !== "");
+
+if (!haveSelection && !haveClipboard) {
   const read = callText([
     "agent", "read", source,
     "--source", settings.fallbackSource,
     "--lines", String(settings.fallbackLines),
   ]);
   if (!read.ok) fail(read.error);
-  fallbackText = read.text;
+  candidates.push({ source: "fallback", text: read.text });
 }
 
-const chosen = choosePayload(ctx.selected_text, fallbackText);
+const chosen = choosePayload(candidates);
+
+// Visible via `herdr plugin log list --plugin local.tuple`.
+process.stderr.write(
+  `[tuple] selection=${haveSelection ? "yes" : "absent"} clipboard=${
+    settings.useClipboard ? (haveClipboard ? "hit" : "empty") : "off"
+  } path=${chosen.source} payload=${chosen.text.length} chars\n`,
+);
 const cleaned = stripChrome(chosen.text);
 if (cleaned === "") fail("nothing to send");
 

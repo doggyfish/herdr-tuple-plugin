@@ -59,9 +59,21 @@ It splits your current pane to the right and starts Codex there. Run it from a
 Codex pane and you get Claude instead. Your running agent is never restarted and
 never loses context; it only gets narrower.
 
-**Transfer.** Select text in one pane and press `prefix+→` or `prefix+←`. With
-nothing selected, it falls back to roughly the last screenful of that pane.
-Focus does not move — you stay where you are and watch the other pane work.
+**Transfer.** Select text in one pane and press `prefix+→` or `prefix+←`. Focus
+does not move — you stay where you are and watch the other pane work.
+
+The payload is chosen in this order:
+
+1. **herdr's live selection**, if there is one.
+2. **The clipboard.** This is the path a mouse selection actually takes: herdr
+   copies on drag-select and then *clears* its own selection, so by the time a
+   keybinding fires, the highlighted text exists only on the clipboard.
+3. **Roughly the last screenful** of the source pane, as a last resort.
+
+Because of step 2, a push with nothing freshly selected sends whatever you last
+copied — which may be older than you expect. The toast names the source
+(`selection`, `clipboard`, or `fallback`) so you can see which path ran. Set
+`"useClipboard": false` to drop step 2 entirely.
 
 ## Configuration
 
@@ -90,6 +102,7 @@ Create `config.json` there:
 | `fallbackSource` | `"recent-unwrapped"` | `recent-unwrapped`, `recent`, `visible`, or `detection`. |
 | `header` | see below | Wrapper template; must contain `{payload}`. |
 | `notify` | `true` | Success toast. Failures always notify. |
+| `useClipboard` | `true` | Read the clipboard when herdr has no live selection. |
 | `pair.partners` | `["claude", "codex"]` | The pair. `pair` starts whichever is not focused. |
 
 Config is read fresh on every keypress, so edits take effect immediately — no
